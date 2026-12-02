@@ -56,6 +56,7 @@ wxmedit_SOURCES =	$(enc_src) \
 	src/wxm/case_conv.h \
 	src/wxm/choice_map.hpp \
 	src/wxm/def.h \
+	src/wxm/dpi.h \
 	src/wxm/edit/inframe.cpp \
 	src/wxm/edit/inframe.h \
 	src/wxm/edit/simple.cpp \

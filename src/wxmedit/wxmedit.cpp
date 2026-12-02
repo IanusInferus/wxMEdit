@@ -13,6 +13,7 @@
 #include "../xm/encdet.h"
 #include "../xm/encoding/unicode.h"
 #include "../wxm/utils.h"
+#include "../wxm/dpi.h"
 #include "../wxm/wx_icu.h"
 #include "wxm_syntax.h"
 #include "wxm_undo.h"
@@ -9125,6 +9126,8 @@ void MadEdit::UpdateClientBitmap()
     {
         m_ClientBitmap=new wxBitmap(w,h);
         m_MarkBitmap=new wxBitmap(w,h);
+        wxm::SetBitmapDPI(*m_ClientBitmap, *this);
+        wxm::SetBitmapDPI(*m_MarkBitmap, *this);
 
 #if FIXINVERT != 0
         if(InvertRect==nullptr)
@@ -9608,6 +9611,7 @@ void MadEdit::OnPaint(wxPaintEvent &evt)
                 if(m_HexDigitBitmap==nullptr)
                 {
                     m_HexDigitBitmap=new wxBitmap(m_HexFontMaxDigitWidth*76, m_RowHeight*3);
+                    wxm::SetBitmapDPI(*m_HexDigitBitmap, *this);
                     memdc.SelectObject(*m_HexDigitBitmap);
                     memdc.SetFont(*m_HexFont);
 

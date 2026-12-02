@@ -1670,7 +1670,12 @@ void MadEditFrame::CreateGUIControls()
     m_wxmstatusbar.Init(this, ID_WXSTATUSBAR1);
 
     WxToolBar1 = new wxToolBar(this, ID_WXTOOLBAR1, wxPoint(0, 0), wxSize(392, 38));
+#if wxCHECK_VERSION(3, 1, 0)
+    // SetToolBitmapSize takes window pixels; keep the requested size at 24 DIPs.
+    WxToolBar1->SetToolBitmapSize(WxToolBar1->FromDIP(wxSize(24, 24)));
+#else
     WxToolBar1->SetToolBitmapSize(wxSize(24, 24));
+#endif
 
     m_Notebook = new wxMadAuiNotebook(this, ID_NOTEBOOK, wxPoint(0, 38),wxSize(392, 320), wxWANTS_CHARS |wxAUI_NB_TOP|wxAUI_NB_TAB_SPLIT|wxAUI_NB_TAB_MOVE|wxAUI_NB_SCROLL_BUTTONS|wxAUI_NB_WINDOWLIST_BUTTON|wxAUI_NB_CLOSE_ON_ACTIVE_TAB);
     m_Notebook->wxControl::SetWindowStyleFlag(m_Notebook->wxControl::GetWindowStyleFlag() & ~wxTAB_TRAVERSAL);
