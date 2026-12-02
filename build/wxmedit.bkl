@@ -188,6 +188,7 @@
 		<headers>../src/wxm/choice_map.hpp</headers>
 		<headers>../src/wxm/def.h</headers>
 		<headers>../src/wxm/dpi.h</headers>
+		<headers>../src/wxm/version.h</headers>
 		<headers>../src/wxm/edit/inframet.h</headers>
 		<sources>../src/wxm/edit/inframe.cpp</sources>
 		<headers>../src/wxm/edit/simple.h</headers>

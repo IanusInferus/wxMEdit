@@ -47,6 +47,33 @@ NOTE:
    You can download Bakefile at:
       https://bakefile.org/#old-version
 
+Windows build with CMake and vcpkg:
+----------------------------------
+As an alternative to Bakefile, use Visual Studio 2022 with the Desktop
+development with C++ workload and CMake 3.27 or newer. Run these commands
+in PowerShell from the project directory (with cmake on PATH):
+
+   git clone https://github.com/microsoft/vcpkg.git .deps/vcpkg
+   .\.deps\vcpkg\bootstrap-vcpkg.bat -disableMetrics
+   $wxmVswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+   $env:VCPKG_VISUAL_STUDIO_PATH = & $wxmVswhere -latest -version '[17.0,18.0)' -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+   cmake --preset windows-static
+   cmake --build --preset windows-static --parallel
+   ctest --preset windows-static
+
+The first configure downloads and builds the dependencies pinned in vcpkg.json.
+Set VCPKG_VISUAL_STUDIO_PATH as above before configuring or rebuilding so that
+vcpkg and the application use the same compiler when multiple versions exist.
+The windows-static preset embeds wxWidgets, ICU (including its Unicode data),
+cURL, and the MSVC C/C++ runtime (/MT). No third-party DLLs are required.
+The executable is out/build-static/RelWithDebInfo/wxmedit.exe. Keep its syntax
+and locale folders alongside it when copying the app.
+The embedded manifest uses the public release's True/PM DPI awareness,
+Common Controls v6, and asInvoker execution level.
+RelWithDebInfo also generates debugging symbols for investigating crashes.
+The Windows tests include buffered font measurements at 96, 144, 192, and
+288 DPI, covering normal, italic, bold, and underlined text.
+
 Syntax files, Locale files and Settings:
 ---------------------------------------
   Syntax files: in the path $(wxMEditConfigPath)/syntax/

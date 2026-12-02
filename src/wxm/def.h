@@ -10,6 +10,7 @@
 #define _WXM_DEF_H_
 
 #include "../xm/encoding/encoding_def.h"
+#include "version.h"
 
 #ifdef _MSC_VER
 # pragma warning( push )
@@ -25,8 +26,6 @@
 
 #include <vector>
 #include <string>
-
-#define WXMEDIT_VERSION	"3.2"
 
 typedef std::basic_string<ucs4_t> ucs4string;
 

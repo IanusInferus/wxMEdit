@@ -1,0 +1,28 @@
+{
+  "name": "wxmedit",
+  "version-string": "3.2-Ianus-patch",
+  "builtin-baseline": "b2cb0da531c2f1f740045bfe7c4dac59f0b2b69c",
+  "dependencies": [
+    "boost-algorithm",
+    "boost-array",
+    "boost-assign",
+    "boost-bind",
+    "boost-container",
+    "boost-foreach",
+    "boost-format",
+    "boost-function",
+    "boost-lexical-cast",
+    "boost-ptr-container",
+    "boost-range",
+    "boost-smart-ptr",
+    "boost-static-assert",
+    "boost-test",
+    "boost-tuple",
+    "boost-unordered",
+    "boost-xpressive",
+    { "name": "curl", "default-features": false, "features": ["schannel"], "platform": "windows" },
+    { "name": "curl", "platform": "!windows" },
+    "icu",
+    "wxwidgets"
+  ]
+}

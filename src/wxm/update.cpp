@@ -137,7 +137,8 @@ std::vector<unsigned int> ParseVersion(const std::string& ver)
 {
 	using boost::placeholders::_1;
 	std::vector<std::string> svec;
-	algo::split(svec, ver, boost::bind(std::equal_to<char>(), '.', _1) );
+	// A custom build suffix does not change the numeric release version.
+	algo::split(svec, ver.substr(0, ver.find('-')), boost::bind(std::equal_to<char>(), '.', _1) );
 
 	std::vector<unsigned int> uvec = boost::assign::list_of(0u)(0u)(0u)(0u);
 

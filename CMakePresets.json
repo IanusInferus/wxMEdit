@@ -1,0 +1,47 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 27,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "windows-static",
+      "displayName": "Windows x64 with embedded libraries and HiDPI editor rendering",
+      "generator": "Visual Studio 17 2022",
+      "architecture": "x64",
+      "binaryDir": "${sourceDir}/out/build-static",
+      "cacheVariables": {
+        "CMAKE_TOOLCHAIN_FILE": "${sourceDir}/.deps/vcpkg/scripts/buildsystems/vcpkg.cmake",
+        "VCPKG_INSTALLED_DIR": "${sourceDir}/out/vcpkg_installed",
+        "VCPKG_TARGET_TRIPLET": "x64-windows-static",
+        "CMAKE_CONFIGURATION_TYPES": "RelWithDebInfo",
+        "wxWidgets_USE_STATIC": "ON",
+        "CURL_USE_STATIC_LIBS": "ON",
+        "VCPKG_MANIFEST_INSTALL": "ON",
+        "BUILD_TESTING": "ON",
+        "WXMEDIT_BUILD_EDITOR": "ON",
+        "WXMEDIT_STATIC_RUNTIME": "ON",
+        "WXMEDIT_STATIC_LIBRARIES": "ON"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "windows-static",
+      "configurePreset": "windows-static",
+      "configuration": "RelWithDebInfo"
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "windows-static",
+      "configurePreset": "windows-static",
+      "configuration": "RelWithDebInfo",
+      "output": {
+        "outputOnFailure": true
+      }
+    }
+  ]
+}
