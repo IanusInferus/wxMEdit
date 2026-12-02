@@ -21,6 +21,7 @@
 #include <boost/range/iterator_range.hpp>
 #include <boost/algorithm/string/predicate.hpp>
 #include <string>
+#include <limits>
 
 #ifdef _DEBUG
 #include <crtdbg.h>
@@ -533,29 +534,53 @@ bool MatchMBMoreThanUTF16(const ubyte * text, size_t len)
 	return eff_c0_cnt * 100 < len;
 }
 
+static std::string GetDetectedEncodingName(const UCharsetMatch* match, UErrorCode& status)
+{
+	const char* name = ucsdet_getName(match, &status);
+	return U_SUCCESS(status) && name != nullptr ? name : std::string();
+}
+
 EncodingID DetectEncoding(const ubyte* text, size_t len, EncodingID init_enc, bool skip_utf8)
 {
+	// ICU takes a signed 32-bit length; do not turn oversized input into a
+	// negative length (which ICU interprets as a NUL-terminated string).
+	if (text == nullptr || len == 0 || len > size_t((std::numeric_limits<int32_t>::max)()))
+		return init_enc;
+
 	UErrorCode status = U_ZERO_ERROR;
 	LocalUCharsetDetectorPointer csd(ucsdet_open(&status));
+	if (U_FAILURE(status) || csd.isNull())
+		return init_enc;
+
 	ucsdet_setText(csd.getAlias(), (const char*)text, (int32_t)len, &status);
+	if (U_FAILURE(status))
+		return init_enc;
+
 	int32_t match_count = 0;
 	const UCharsetMatch **matches = ucsdet_detectAll(csd.getAlias(), &match_count, &status);
-	std::string enc_name(ucsdet_getName(matches[0], &status));
+	// Short or binary input may have no matches at all.
+	if (U_FAILURE(status) || matches == nullptr || match_count <= 0)
+		return init_enc;
+
+	std::string enc_name = GetDetectedEncodingName(matches[0], status);
+	if (enc_name.empty())
+		return init_enc;
 
 #if U_ICU_VERSION_MAJOR_NUM >= 53
 	if (match_count > 2 && boost::algorithm::starts_with(enc_name, "UTF-16") &&
 		ucsdet_getConfidence(matches[0], &status) == ucsdet_getConfidence(matches[2], &status) &&
 		MatchMBMoreThanUTF16(text, len))
 	{
-		enc_name = ucsdet_getName(matches[2], &status);
+		enc_name = GetDetectedEncodingName(matches[2], status);
 		matches += 2;
+		match_count -= 2;
 	}
 #endif
 
 	if (match_count>1 && enc_name=="GB18030")
 	{
 		// check if EUC-JP was detected as GB18030
-		std::string enc2nd(ucsdet_getName(matches[1], &status));
+		std::string enc2nd = GetDetectedEncodingName(matches[1], status);
 		if (enc2nd=="EUC-JP" &&
 		    ucsdet_getConfidence(matches[0], &status) == ucsdet_getConfidence(matches[1], &status) &&
 		    MatchEUCJPMoreThanGB18030(text, len))
@@ -566,10 +591,12 @@ EncodingID DetectEncoding(const ubyte* text, size_t len, EncodingID init_enc, bo
 	else if (skip_utf8 && enc_name=="UTF-8")
 	{
 		if (match_count>1)
-			enc_name = ucsdet_getName(matches[1], &status);
+			enc_name = GetDetectedEncodingName(matches[1], status);
 		else
 			enc_name.clear();
 	}
+	if (U_FAILURE(status) || enc_name.empty())
+		return init_enc;
 
 	if (enc_name == "EUC-KR")
 		enc_name = "UHC";

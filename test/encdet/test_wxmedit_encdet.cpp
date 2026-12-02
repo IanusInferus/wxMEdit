@@ -7,6 +7,12 @@
 #include "../encdet_test.h"
 #include "test_detenc.h"
 #include "data_from_mozdet.h"
+#include "../../src/xm/cxx11.h"
+#include "../../src/xm/encdet.h"
+
+#define BOOST_TEST_INCLUDED
+#include <boost/test/unit_test.hpp>
+#include <limits>
 
 #include <boost/foreach.hpp>
 #include <boost/assign/list_of.hpp>
@@ -136,4 +142,36 @@ void test_encdet_wxmedit_iso646()
 	{
 		test_predetenc_wrap(txt, "US-ASCII");
 	}
+}
+
+void test_encdet_no_match()
+{
+	const ubyte invalid[] = { 0xFF };
+	const xm::EncodingID fallback = xm::ENC_MS932;
+	BOOST_CHECK_EQUAL(xm::DetectEncoding(invalid, sizeof(invalid), fallback, true), fallback);
+	BOOST_CHECK_EQUAL(xm::DetectEncoding(invalid, sizeof(invalid), fallback, false), fallback);
+	BOOST_CHECK_EQUAL(xm::DetectEncoding(nullptr, 0, fallback, true), fallback);
+	BOOST_CHECK_EQUAL(xm::DetectEncoding(invalid, 0, fallback, true), fallback);
+	BOOST_CHECK_EQUAL(xm::DetectEncoding(nullptr, 1, fallback, true), fallback);
+	BOOST_CHECK_EQUAL(xm::DetectEncoding(invalid,
+		size_t((std::numeric_limits<int32_t>::max)()) + 1, fallback, true), fallback);
+}
+
+void test_encdet_short_binary()
+{
+	// Exercise candidate selection on short binary samples, including the
+	// UTF-16 tie heuristic and samples for which ICU returns no matches.
+	for (unsigned int value = 0; value < 256; ++value)
+	{
+		const ubyte bytes[] = { ubyte(value), 0xA4, 0xA2, 0xFF, 0x80, 0xFE };
+		for (size_t len = 1; len <= sizeof(bytes); ++len)
+		{
+			xm::EncodingID enc = xm::DetectEncoding(bytes, len, xm::ENC_MS936, true);
+			BOOST_CHECK(enc >= xm::ENC_DEFAULT && enc < xm::ENC_MAX);
+		}
+	}
+
+	// GB18030 can be the last of three candidates tied with UTF-16.
+	const ubyte gb18030[] = { 0x81, 0x30, 0x81, 0x30 };
+	BOOST_CHECK_EQUAL(xm::DetectEncoding(gb18030, sizeof(gb18030), xm::ENC_MS932, true), xm::ENC_GB18030);
 }

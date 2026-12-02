@@ -38,6 +38,8 @@ boost::unit_test::test_suite* init_unit_test_suite(int argc, char* argv[])
 	encdet_test->add(encdet_test_wxmedit_cases);
 	encdet_test->add(encdet_test_with_mozcases);
 	encdet_test->add(BOOST_TEST_CASE(&test_encdet_with_icucases));
+	encdet_test->add(BOOST_TEST_CASE(&test_encdet_no_match));
+	encdet_test->add(BOOST_TEST_CASE(&test_encdet_short_binary));
 
 	boost::unit_test::test_suite* test = BOOST_TEST_SUITE("wxmedit_test");
 	test->add(encdet_test);
