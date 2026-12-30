@@ -31,6 +31,7 @@
 #include <wx/dataobj.h>
 #include <wx/datetime.h>
 #ifdef __WXMSW__
+# include <wx/app.h>
 # include <wx/msw/private.h>
 # include <wx/fontutil.h>
 #endif
@@ -3749,6 +3750,53 @@ void MadEdit::SelectLineFromCaretPos(wxString *ws)
 
 namespace
 {
+#ifdef __WXMSW__
+    // Publish fully rendered data. An OLE clipboard object can become
+    // unavailable when the editor exits before another process pastes it.
+    class ClipboardBuffer
+    {
+        HGLOBAL memory = nullptr;
+    public:
+        ClipboardBuffer() = default;
+        ClipboardBuffer(const ClipboardBuffer&) = delete;
+        ClipboardBuffer& operator=(const ClipboardBuffer&) = delete;
+        ~ClipboardBuffer() { if (memory) ::GlobalFree(memory); }
+
+        bool Render(const wxDataObjectSimple& data)
+        {
+            memory = ::GlobalAlloc(GHND, data.GetDataSize());
+            if (!memory) return false;
+            void* buffer = ::GlobalLock(memory);
+            if (!buffer) return false;
+            const bool ok = data.GetDataHere(buffer);
+            ::GlobalUnlock(memory);
+            return ok;
+        }
+
+        bool Publish(UINT format)
+        {
+            if (!::SetClipboardData(format, memory)) return false;
+            memory = nullptr; // Windows owns the buffer now.
+            return true;
+        }
+    };
+
+    bool PublishClipboard(const wxString& text, const MadDataObject* extra = nullptr)
+    {
+        wxWindow* owner = wxTheApp->GetTopWindow();
+        ClipboardBuffer unicode, custom;
+        if (!owner || !unicode.Render(wxTextDataObject(text)) ||
+            (extra && !custom.Render(*extra)))
+            return false;
+
+        if (!::OpenClipboard((HWND)owner->GetHandle())) return false;
+        const bool ok = ::EmptyClipboard() && unicode.Publish(CF_UNICODETEXT) &&
+                        (!extra || custom.Publish(extra->GetFormat().GetType()));
+        ::CloseClipboard();
+        return ok;
+    }
+#endif
+
     struct wxTheClipboardCloser
     {
         wxTheClipboardCloser() {}
@@ -3761,6 +3809,9 @@ namespace
 
 bool MadEdit::PutTextToClipboard(const wxString &ws)
 {
+#ifdef __WXMSW__
+    return PublishClipboard(ws);
+#else
     if(!wxTheClipboard->Open())
         return false;
 
@@ -3768,10 +3819,16 @@ bool MadEdit::PutTextToClipboard(const wxString &ws)
     bool ok=wxTheClipboard->SetData( new wxTextDataObject(ws) );
     wxTheClipboard->Flush();
     return ok;
+#endif
 }
 
 bool MadEdit::PutColumnDataToClipboard(const wxString &ws, int linecount)
 {
+#ifdef __WXMSW__
+    MadColumnDataObject column;
+    column.SetColumnData(ws, linecount);
+    return PublishClipboard(ws, &column);
+#else
     if(!wxTheClipboard->Open())
         return false;
 
@@ -3791,10 +3848,16 @@ bool MadEdit::PutColumnDataToClipboard(const wxString &ws, int linecount)
     bool ok=wxTheClipboard->AddData( doc );
     wxTheClipboard->Flush();
     return ok;
+#endif
 }
 
 bool MadEdit::PutRawBytesToClipboard(const std::string& cs)
 {
+#ifdef __WXMSW__
+    MadRawBytesObject raw;
+    raw.SetRawBytes(cs);
+    return PublishClipboard(wxString(cs.data(), wxConvLibc, cs.size()), &raw);
+#else
     if(!wxTheClipboard->Open())
         return false;
 
@@ -3815,6 +3878,7 @@ bool MadEdit::PutRawBytesToClipboard(const std::string& cs)
     bool ok=wxTheClipboard->AddData( doc );
     wxTheClipboard->Flush();
     return ok;
+#endif
 }
 
 // translate newline & utf16 surrogates

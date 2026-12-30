@@ -9,6 +9,9 @@
 #include "trad_simp.h"
 #include "../xm/cxx11.h"
 #include "../xm/encoding/encoding_def.h"
+#ifdef __WXMSW__
+# include "wxmedit.h"
+#endif
 
 #ifdef __WXGTK__
 # include "clipbrd_gtk.h"
@@ -11592,6 +11595,9 @@ int ConvertChinese(const wxChar *in, wxChar *out, size_t count, MadConvertChines
 
 void ConvertChineseInClipboard(MadConvertChineseFlag flag)
 {
+#ifdef __WXMSW__
+    wxString converted;
+#endif
     if(wxTheClipboard->Open())
     {
         if(wxTheClipboard->IsSupported(wxDF_TEXT) || wxTheClipboard->IsSupported(wxDF_UNICODETEXT))
@@ -11607,13 +11613,21 @@ void ConvertChineseInClipboard(MadConvertChineseFlag flag)
                 if(count>0)
                 {
                     wxString ws(str, text.Len());
+#ifdef __WXMSW__
+                    converted = ws;
+#else
                     wxTheClipboard->SetData( new wxTextDataObject(ws) );
                     wxTheClipboard->Flush();
+#endif
                 }
                 delete []str;
             }
         }
         wxTheClipboard->Close();
+#ifdef __WXMSW__
+        if (!converted.empty())
+            MadEdit::PutTextToClipboard(converted);
+#endif
     }
 }
 
